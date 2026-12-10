@@ -28,5 +28,6 @@ update **both** this repo and AchievHub’s mirrored publisher contracts in the 
 
 ## Maintenance notes
 
-- `SteamSyncService` remains a large orchestration type; prefer incremental splits when touching sync paths.
+- Repository interfaces + `IUnitOfWork` exist under Application; prefer them over growing `SteamSyncService` DbContext usage.
+- `SteamSyncService` remains the large orchestration type for Steam API + library/achievement sync; prefer incremental splits when touching sync paths.
 - Dockerfile runs as non-root (`USER $APP_UID`).

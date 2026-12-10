@@ -9,17 +9,27 @@
 
 ## Compose (worker only)
 
-The compose file runs **only** the worker. It does not start RabbitMQ or Postgres; it connects to an existing broker and database (by default, the ones published on the Docker host by AchievHub Compose).
+The compose file runs **only** the worker. It does not start RabbitMQ or Postgres; it connects to an existing broker and database (typically the ones published on the Docker host by AchievHub Compose).
 
 ```bash
 export STEAM_API_KEY=YOUR_KEY
+# Also set ConnectionStrings__Postgres, RabbitMQ__Host, RabbitMQ__Username, RabbitMQ__Password
+# (see .env.example for suggested host.docker.internal / 6110 / guest values)
 docker compose up -d --build
 ```
 
-| Variable | Default in compose |
+| Variable | Compose behavior |
 | --- | --- |
-| `ConnectionStrings__Postgres` | Postgres on the Docker host, port `6110` (`host.docker.internal`) |
-| `RabbitMQ__Host` / `Port` / `Username` / `Password` | RabbitMQ on the Docker host, port `5672`, `guest` / `guest` |
+| `STEAM_API_KEY` | **Required**; mapped to `SteamApi__ApiKey` |
+| `ConnectionStrings__Postgres` | **Required** (no default) |
+| `RabbitMQ__Host` / `Username` / `Password` | **Required** (no defaults) |
+| `RabbitMQ__Port` | Defaults to `5672` |
+| `DOTNET_GCHeapHardLimitPercent` / `DOTNET_GCConserveMemory` | `60` / `5` |
+| `OTEL_SDK_DISABLED` | Default `true` |
+| `SyncWorker__EnqueueGlobalPercentBackfillOnStartup` | Default `false` |
+| `RabbitMQ__HeartbeatSeconds` | Optional; app default `120` if unset |
+
+Healthcheck: `pgrep -f SteamSync.Worker` every 30s (timeout 5s, 3 retries, 40s start period).
 
 The database schema (including `user_sync_status`) must already exist — this worker does **not** run migrations.
 
@@ -35,6 +45,8 @@ export RabbitMQ__Host=localhost
 cd src/SteamSync.Worker
 dotnet run
 ```
+
+On the host, use `SteamApi__ApiKey` (not `STEAM_API_KEY`). Optional: `RabbitMQ__HeartbeatSeconds=120`.
 
 ## Startup checks
 

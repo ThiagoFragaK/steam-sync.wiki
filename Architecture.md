@@ -12,9 +12,9 @@ achiev-hub API  --publish jobs-->  RabbitMQ  -->  steam-sync Worker (×N)
 ```
 src/SteamSync.Shared/     # Job contracts, SyncQueueNames, PipelineStage, SyncStatus
 src/SteamSync.Worker/     # Hosted worker, consumers, EF writes, schedulers
-  Application/
+  Application/            # Handlers + repository interfaces (Achievements, Games, Goals, Users, IUnitOfWork)
   Domain/
-  Infrastructure/         # Messaging, Persistence, Steam, HealthChecks, Metrics, Options
+  Infrastructure/         # Messaging, Persistence implementations, Steam, HealthChecks, Metrics, Options
   Workers/                # DailyUpdateWorker, GlobalPercentBackfillWorker
 tests/                    # Unit + integration
 Dockerfile
@@ -24,17 +24,25 @@ SteamSync.slnx
 
 ## Hosted consumers / workers
 
-| Component | Role |
-| --- | --- |
-| `SteamSyncConsumer` | Classic `steam_sync_jobs` / `UserSyncJob` path |
-| `FirstSyncConsumer` | New-user / first sync stage |
-| `GamesListSyncConsumer` | Games list sync |
-| `UserAchievementsSyncHighConsumer` | High-priority achievement sync |
-| `UserAchievementsSyncLowConsumer` | Low-priority achievement crawl |
-| `SyncLibraryConsumer` | Full library sync |
-| `GlobalAchievementUpdateConsumer` | Global achievement percentages |
-| `DailyUpdateWorker` | Cron fan-out of `recent_activity_only` |
-| `GlobalPercentBackfillWorker` | Optional startup backfill |
+| Component | Role | Prefetch |
+| --- | --- | --- |
+| `SteamSyncConsumer` | Classic `steam_sync_jobs` / `UserSyncJob` path | 5 |
+| `FirstSyncConsumer` | New-user / first sync stage | 2 |
+| `GamesListSyncConsumer` | Games list sync | 10 |
+| `UserAchievementsSyncHighConsumer` | High-priority achievement sync | 5 |
+| `UserAchievementsSyncLowConsumer` | Low-priority achievement crawl | 5 |
+| `SyncLibraryConsumer` | Full library sync | 2 |
+| `GlobalAchievementUpdateConsumer` | Global achievement percentages | 5 |
+| `DailyUpdateWorker` | Cron fan-out of `recent_activity_only` | — |
+| `GlobalPercentBackfillWorker` | Optional startup backfill | — |
+
+## Throughput notes
+
+- `IMemoryCache` `SizeLimit=2048`
+- Library upserts batched at **250** apps
+- `games_list_sync` chunks of **100** app IDs
+- Global-percent backfill pages of **200**
+- `RabbitMQ__HeartbeatSeconds` defaults to **120** (idle frames ≈ heartbeat/2 across consumer connections)
 
 ## Pipeline stages
 

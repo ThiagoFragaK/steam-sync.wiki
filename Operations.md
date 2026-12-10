@@ -17,7 +17,11 @@ Meter name: `SteamSync.Worker`
 | `jobs_failed_total` | Failed jobs |
 | `sync_duration_seconds` | Duration histogram |
 
-Export via OTLP when `OTEL_EXPORTER_OTLP_ENDPOINT` is set and the SDK is not disabled.
+OTLP exporter is registered only when `OTEL_EXPORTER_OTLP_ENDPOINT` is set. Compose defaults `OTEL_SDK_DISABLED=true`.
+
+Steam HTTP bodies for achievement/Steam responses are capped at **16 MiB**; oversized payloads fail that call.
+
+Compose includes a process healthcheck (`pgrep -f SteamSync.Worker`).
 
 ## Troubleshooting
 
@@ -28,8 +32,10 @@ Export via OTLP when `OTEL_EXPORTER_OTLP_ENDPOINT` is set and the SDK is not dis
 | User stays Provisioning | Full sync never reached `Complete` (`LastFullSync` null) |
 | API register 500 on enqueue | RabbitMQ unreachable from the API container |
 | Consumer retries “queue does not exist” | Topology not declared yet (start AchievHub API or provision queues) |
+| Job SteamId mismatch / binding failure | Handlers call `ResolveBoundSteamIdAsync` — job SteamId must match the account’s stored SteamId |
 | Duplicate progress worries | Multiple workers are fine; each message is acked once after success or final failure |
 | Silent job loss | Publisher targeted a queue that does not exist |
+| Unexpected idle AMQP egress | Tune `RabbitMQ__HeartbeatSeconds` (default `120`; idle frames ≈ heartbeat/2 × connections) |
 
 ## Scaling
 

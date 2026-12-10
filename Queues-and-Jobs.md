@@ -29,6 +29,8 @@ Message contracts live in `SteamSync.Shared`. AchievHub mirrors queue names and 
 
 On failure the consumer retries up to `SyncWorker__MaxAttempts`, then publishes to the dead-letter topology for that queue family.
 
+`PublishGlobalAchievementUpdateAsync` skips re-enqueue for the same `AppId` for **6 hours** (in-process memory-cache dedupe).
+
 ## Topology ownership
 
 - **AchievHub API** declares topology at startup.
